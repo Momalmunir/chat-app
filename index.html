@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simple Chat App</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f0f2f5;
+      padding: 30px 15px;
+    }
+    .chat-container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 0 15px rgba(0, 0, 0, 0.08);
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .messages {
+      max-height: 300px;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      padding: 10px;
+      margin-bottom: 10px;
+      background: #fefefe;
+      border-radius: 8px;
+    }
+    .message {
+      background: #e1efff;
+      padding: 8px 10px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+    .actions {
+      margin-top: 5px;
+      text-align: right;
+    }
+    .actions button {
+      margin-left: 5px;
+      font-size: 0.8em;
+      padding: 4px 8px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .actions .edit { background: #007bff; color: white; }
+    .actions .delete { background: #dc3545; color: white; }
+    .input-box {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .input-box input {
+      flex: 1;
+      padding: 10px;
+      font-size: 1rem;
+    }
+    .input-box button {
+      padding: 10px 16px;
+      font-size: 1rem;
+      background: #28a745;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .emoji-picker span {
+      font-size: 1.2rem;
+      margin-right: 6px;
+      cursor: pointer;
+    }
+    .emoji-picker {
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <h2>🌐 Simple Firebase Chat</h2>
+    <div class="messages" id="messages"></div>
+<div class="input-section">
+
+  
+ 
+
+    <div class="emoji-picker" id="emoji-picker">
+      <span>😀</span><span>😂</span><span>😍</span><span>😎</span><span>😢</span>
+      <span>❤️</span><span>👍</span><span>🔥</span><span>💯</span><span>🍕</span>
+    </div>
+
+    <div class="input-box">
+      <input type="text" id="msgInput" placeholder="Type a message..." autofill/>
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    // ✅ Replace with your Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyCLvJXjjktxxrty_kvmT3yYKR9JiIJx54k",
+      authDomain: "hosting-9985a.firebaseapp.com",
+      projectId: "hosting-9985a",
+      storageBucket: "hosting-9985a.appspot.com",
+      messagingSenderId: "124753541244",
+      appId: "1:124753541244:web:acd536c366b2c341d771f9",
+      measurementId: "G-K0H0P1J8JX"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const messagesContainer = document.getElementById("messages");
+    const msgInput = document.getElementById("msgInput");
+
+    function sendMessage() {
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      db.collection("messages").add({
+        text,
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      msgInput.value = "";
+    }
+
+    function deleteMessage(id) {
+      db.collection("messages").doc(id).delete();
+    }
+
+    function editMessage(id, oldText) {
+      const newText = prompt("Edit your message:", oldText);
+      if (newText !== null && newText.trim() !== "") {
+        db.collection("messages").doc(id).update({ text: newText });
+      }
+    }
+
+    db.collection("messages").orderBy("timestamp").onSnapshot(snapshot => {
+      messagesContainer.innerHTML = "";
+      snapshot.forEach(doc => {
+        const data = doc.data();
+        const div = document.createElement("div");
+        div.className = "message";
+        div.innerHTML = `
+          <div>${data.text}</div>
+          <div class="actions">
+            <button class="edit" onclick="editMessage('${doc.id}', '${data.text.replace(/'/g, "\\'")}')">Edit</button>
+            <button class="delete" onclick="deleteMessage('${doc.id}')">Delete</button>
+          </div>
+        `;
+        messagesContainer.appendChild(div);
+      });
+      messagesContainer.scrollTop = messagesContainer.scrollHeight;
+    });
+
+    document.getElementById("emoji-picker").addEventListener("click", function (e) {
+      if (e.target.tagName === "SPAN") {
+        msgInput.value += e.target.textContent;
+        msgInput.focus();
+      }
+    });
+  </script>
+</body>
+</html>
+
